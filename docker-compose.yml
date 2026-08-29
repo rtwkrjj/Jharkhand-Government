@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  # Backend Node.js / Express API service
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jharkhand_gov_api
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - NODE_ENV=production
+      - MONGO_URI=mongodb://mongo:27017/jharkhand_gov_directory
+      - JWT_SECRET=jharkhand_gov_secure_jwt_secret_key_2026_nic_india_directory_portal
+      - JWT_EXPIRES_IN=7d
+      - CORS_ORIGIN=*
+      - RATE_LIMIT_MAX=300
+      - RATE_LIMIT_WINDOW_MS=900000
+      - LOG_LEVEL=info
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - jharkhand_network
+    volumes:
+      - api_logs:/usr/src/app/logs
+
+  # MongoDB Database Service
+  mongo:
+    image: mongo:7.0
+    container_name: jharkhand_gov_mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - jharkhand_network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  mongo_data:
+    driver: local
+  api_logs:
+    driver: local
+
+networks:
+  jharkhand_network:
+    driver: bridge
